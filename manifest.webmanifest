@@ -1,0 +1,17 @@
+{
+  "name": "cinéstar",
+  "short_name": "cinéstar",
+  "description": "Le petit coin privé de notre groupe d'amies.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0b548",
+  "theme_color": "#fbf6f8",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-android-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
