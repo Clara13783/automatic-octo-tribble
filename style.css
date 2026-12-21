@@ -40,4 +40,40 @@ dialog::backdrop{background:#1b1218aa}dialog[open]{animation:monte .3s cubic-bez
 @keyframes monte{from{transform:translateY(60px);opacity:0}}
 #message{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,90px);opacity:0;background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:24px;font-weight:600;transition:.3s;z-index:8;width:max-content;max-width:90vw;pointer-events:none}
 #message.vu{transform:translate(-50%,0);opacity:1}
+/* Pages : nouvelles, liste, capsule, map, missions */
+#ecran:has(nav){padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+nav{position:fixed;z-index:3;left:0;right:0;bottom:0;margin:auto;max-width:480px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{display:grid;justify-items:center;gap:2px;min-height:54px;padding:6px 0;border-radius:16px;font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--soft)}
+nav button[aria-current]{background:var(--tint);color:var(--redt)}
+.icone{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.large{width:100%;text-align:left}button.carte{display:block}button.carte.rang{display:flex}
+.carte.image{padding:0;overflow:hidden}.dedans{padding:14px 16px}.boutons{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 16px}
+.photo{display:block;width:100%;max-height:560px;object-fit:cover;background:var(--tint)}.photo.arrondie,dialog .photo{border-radius:20px;margin-top:12px}.photo.arrondie{max-height:45vh}
+.absente{display:grid;place-items:center;min-height:150px;color:var(--soft)}
+label.btn,label.mini{cursor:pointer;position:relative}label.mini{display:inline-flex;align-items:center}label:focus-within{outline:3px solid #f0b548;outline-offset:2px}label.champ:focus-within,.duo label:focus-within{outline:0}
+.rien{text-align:center;color:var(--soft);padding:36px 12px}.rouge{color:var(--redt)}.fait{color:var(--sea);font-weight:600}.sous{margin-top:30px}
+.puces{display:flex;gap:8px;overflow-x:auto;margin:14px -18px 0;padding:3px 18px;scrollbar-width:none}.puces::-webkit-scrollbar{display:none}
+.puces button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--soft);font-weight:600}.puces button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ajout{display:flex;gap:8px;margin-top:14px}.ajout .btn{width:54px;flex:none;padding:0}
+.coche{width:44px;height:44px;flex:none;display:grid;place-items:center;margin-left:-8px}.coche span{width:31px;height:31px;border-radius:50%;border:2.5px solid var(--soft);display:grid;place-items:center;color:transparent}.coche .icone{width:19px;stroke-width:3}
+.faite .coche span{background:var(--sea);border-color:var(--sea);color:var(--card)}.joie .coche span{animation:pop .55s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.3)}}
+.boite{width:min(240px,64vw);margin:18px auto 10px}.boite svg{display:block;width:100%}
+.morceau{font:700 54px/1.1 Gabarito,sans-serif;letter-spacing:.12em;margin-right:-.12em;color:var(--redt)}
+.essai{display:flex;gap:6px;flex:none}.essai input{width:84px;min-height:44px;padding:0 6px 0 12px;text-align:center;letter-spacing:.15em}.valide{color:var(--sea)}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.grille button{border-radius:20px;overflow:hidden;aspect-ratio:1}.grille .photo{height:100%}.fete button{animation:jaillir .9s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d)}
+@keyframes jaillir{from{transform:translateY(220px) scale(.1) rotate(25deg);opacity:0}}
+.pluie{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:7}.pluie svg{position:absolute;top:-40px;animation:tomber 3.8s cubic-bezier(.3,.3,.6,1) both}@keyframes tomber{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+.eclat{position:absolute;inset:0;background:#f0b548;animation:eclat 1.1s ease-out both}@keyframes eclat{to{opacity:0}}
+#carte{height:min(56vh,430px);border-radius:24px;overflow:hidden;margin-top:12px;background:var(--seabg);isolation:isolate}
+.legende{display:flex;align-items:center;gap:8px;margin-top:6px}.legende .reve{margin-left:12px}
+.point{width:18px;height:18px;border-radius:50%;background:#9c2447;border:3px solid #fff;box-shadow:0 1px 4px #0006;flex:none;display:block}.point.reve{background:#2f8f98;border-radius:5px;transform:rotate(45deg)}
+.epingle{display:grid;place-items:center}.leaflet-container{font:13px Figtree,sans-serif}.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;background:var(--card);color:var(--ink)}
+@media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85)}.leaflet-control-attribution{background:#1b1218cc!important;color:#f7edf1}.leaflet-control-attribution a{color:#9fd9dd}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.duo input,.qui input{position:absolute;opacity:0}.duo span,.qui span{display:grid;place-items:center;min-height:48px;padding:0 14px;border-radius:24px;border:2px solid var(--line);font-weight:600;cursor:pointer}
+.duo input:checked+span,.qui input:checked+span{background:var(--red);border-color:var(--red);color:#fff}.duo .reve input:checked+span{background:#256a71;border-color:#256a71}.duo input:focus-visible+span,.qui input:focus-visible+span{outline:3px solid #f0b548;outline-offset:2px}
+.siVisite{display:grid;gap:12px}form:has([value=reve]:checked) .siVisite{display:none}fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{font-weight:600;padding:0 0 6px}input[type=file]{max-width:100%}
+.presentes{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}.presentes span:not(.av){display:grid;justify-items:center;gap:4px;font-size:15px}
+.vignette{width:62px;flex:none}.vignette svg{display:block;width:100%}.lettre{animation:monte .5s cubic-bezier(.2,1.3,.4,1)}.ordre{font:600 25px/1.25 Gabarito,sans-serif;margin:18px 0 8px}.texteMission{margin:10px 0 6px}
+.leaflet-bar a.leaflet-disabled{background:var(--card);color:var(--soft);opacity:.75}
+input::file-selector-button{min-height:44px;padding:0 16px;margin-right:10px;border:0;border-radius:22px;background:var(--seabg);color:var(--sea);font:700 15px Figtree,sans-serif}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

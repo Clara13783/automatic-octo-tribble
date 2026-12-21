@@ -1,5 +1,4 @@
 // cinéstar, partie 1 : entrée dans le groupe et accueil.
-{
 const $ = s => document.querySelector(s);
 const ecran = $('#ecran'), feuille = $('#feuille');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -36,7 +35,12 @@ const appeler = async (nom, args) => {
   if (data?.erreur) throw Object.assign(new Error(data.erreur), { clair: true });
   return data;
 };
-const enClair = e => { if (e.clair) return e.message; console.error(e); return navigator.onLine ? 'Un souci est survenu. Réessaie dans un instant.' : HORS_LIGNE; };
+const enClair = e => {
+  if (e.clair) return e.message;
+  console.error(e);
+  if (e.code === 'PGRST202') return 'Cette page arrive bientôt : la base de données doit encore être mise à jour.';
+  return navigator.onLine ? 'Un souci est survenu. Réessaie dans un instant.' : HORS_LIGNE;
+};
 // Chaque téléphone reçoit une identité anonyme ; le serveur la relie ensuite à un prénom.
 const identifier = async () => {
   const { data } = await sb.auth.getSession();
@@ -47,36 +51,57 @@ const identifier = async () => {
 
 // ---------- Photos ----------
 let liens = {};
-const chargerLiens = async membres => {
-  const manquants = membres.map(m => m.photo).filter(p => p && !(liens[p]?.fin > Date.now()));
+const chargerLiens = async (chemins, seau = 'photos') => {
+  const manquants = [...new Set(chemins)].filter(p => p && !(liens[p]?.fin > Date.now()));
   if (!manquants.length) return;
-  const { data } = await sb.storage.from('photos').createSignedUrls(manquants, 86400);
+  const { data, error } = await sb.storage.from(seau).createSignedUrls(manquants, 86400);
+  if (error) console.error(error);
   for (const l of data || []) if (l.signedUrl) liens[l.path] = { url: l.signedUrl, fin: Date.now() + 72e6 };
 };
-// Recadre en carré et allège la photo avant l'envoi.
-const reduire = fichier => new Promise((ok, non) => {
+// Allège la photo avant l'envoi : carrée pour un profil, entière sinon. Efface aussi la position GPS.
+const reduire = (fichier, max = 0) => new Promise((ok, non) => {
   const img = new Image(), url = URL.createObjectURL(fichier);
   img.onload = () => {
-    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
-    const t = Math.min(img.naturalWidth, img.naturalHeight);
-    c.getContext('2d').drawImage(img, (img.naturalWidth - t) / 2, (img.naturalHeight - t) / 2, t, t, 0, 0, 512, 512);
+    const l = img.naturalWidth, h = img.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d');
+    if (max) {
+      const r = Math.min(1, max / Math.max(l, h));
+      c.width = Math.max(1, Math.round(l * r)); c.height = Math.max(1, Math.round(h * r));
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    } else {
+      const t = Math.min(l, h); c.width = c.height = 512;
+      x.drawImage(img, (l - t) / 2, (h - t) / 2, t, t, 0, 0, 512, 512);
+    }
     URL.revokeObjectURL(url);
-    c.toBlob(b => b ? ok(b) : non(new Error('photo')), 'image/jpeg', .86);
+    c.toBlob(b => b ? ok(b) : non(new Error('photo')), 'image/jpeg', .84);
   };
   img.onerror = () => { URL.revokeObjectURL(url); non(Object.assign(new Error('Cette photo ne peut pas être lue. Essaie avec une autre.'), { clair: true })); };
   img.src = url;
 });
-const envoyerPhoto = async (id, blob) => {
-  const chemin = `profils/${id}/${Date.now()}.jpg`;
-  const { error } = await sb.storage.from('photos').upload(chemin, blob, { contentType: 'image/jpeg' });
+const envoyer = async (dossier, blob, seau = 'photos', id = etat.moi) => {
+  const chemin = `${dossier}/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await sb.storage.from(seau).upload(chemin, blob, { contentType: 'image/jpeg' });
   if (error) throw error;
-  await appeler('changer_photo', { p_chemin: chemin });
+  return chemin;
 };
+const envoyerPhoto = async (id, blob) => appeler('changer_photo', { p_chemin: await envoyer('profils', blob, 'photos', id) });
 const avatar = (m, i, plus = '') => {
   const url = liens[m.photo]?.url;
   return `<span class="av ${plus}" style="background:${COULEURS[i % 4]}">${url ? `<img src="${esc(url)}" alt="">` : esc([...m.prenom][0].toUpperCase())}</span>`;
 };
 const logo = t => `<img class="logo" src="icones/logo.svg" alt="" width="${t}" height="${t}">`;
+const ICONES = {
+  accueil: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', nouvelles: '<rect x="3" y="6" width="18" height="14" rx="4"/><circle cx="12" cy="13" r="3.500"/><path d="M9 6l1-2h4l1 2"/>',
+  liste: '<path d="M4 6l1.500 1.500L8 5M4 13l1.500 1.500L8 12M12 6.500h8M12 13.500h8M5 20h15"/>', capsule: '<rect x="4" y="10" width="16" height="11" rx="4"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v3"/>',
+  map: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', ok: '<path d="M5 13l4.500 4.500L19 7.500"/>',
+};
+const icone = k => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg>`;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const membre = id => etat.membres.find(m => m.id === id);
+const prenom = id => esc(membre(id)?.prenom || 'une amie');
+const rond = (id, plus) => { const i = etat.membres.findIndex(m => m.id === id); return i < 0 ? '' : avatar(etat.membres[i], i, plus); };
+const image = (chemin, alt = 'Photo') => { const u = liens[chemin]?.url; return u ? `<img class="photo" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : '<div class="photo absente">Photo indisponible</div>'; };
+const nomDuJour = j => j === aujourdhui() ? 'Aujourd’hui' : j === decaler(-1) ? 'Hier' : new Date(versUTC(j)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const boutonPhoto = (texte, action, val = '', plusieurs = false) => `<label class="btn choix">${texte}<input type="file" accept="image/*" data-f="${action}" data-v="${esc(val)}" ${plusieurs ? 'multiple' : ''}></label>`;
 
 // ---------- Entrée ----------
 const invitationRecue = () => new URLSearchParams(location.hash.slice(1)).get('invitation') || memoire.lire('invitation');
@@ -119,18 +144,49 @@ const voirAccueil = () => {
     texte = n ? `<div class="gros">${n}</div>${n > 1 ? 'jours' : 'jour'} sans se voir` : '<div class="gros mots">On se voit quand ?</div>';
     dessous = `<div class="pile"><button class="btn" data-a="date">Proposer une date</button><button class="btn clair" data-a="derniere">${derniere ? 'Corriger la dernière fois' : 'Indiquer la dernière fois'}</button></div>`;
   }
-  ecran.innerHTML = `<header class="haut">${logo(38)}<span class="marque">cinéstar</span><button data-a="profil" aria-label="Mon profil et le groupe">${avatar(membres[moi], moi)}</button></header>
-  <section class="scene">${DESSINS.cinema}<div class="texte">${texte}</div></section>${dessous}
+  const r = resume, semaine = r && `<button class="carte rang large" data-a="aller" data-v="mission"><span class="vignette">${DESSINS.enveloppe}</span><div><b>Mission secrète</b><div class="doux petit">Une cible, une mission, chaque semaine</div></div></button>
+  ${r.reunion ? '<button class="carte rang large" data-a="aller" data-v="capsule"><span class="vignette">' + DESSINS.boite + '</span><div><b>La capsule s’ouvre !</b><div class="doux petit">Entre ton morceau de code</div></div></button>' : ''}
+  ${r.nouvelle ? `<button class="carte image large" data-a="aller" data-v="nouvelles">${image(r.nouvelle.chemin, 'Dernière nouvelle')}<div class="rang dedans">${rond(r.nouvelle.membre)}<div><b>${prenom(r.nouvelle.membre)}</b><span class="doux petit"> · ${nomDuJour(r.nouvelle.jour)}</span>${r.nouvelle.phrase ? `<div>${esc(r.nouvelle.phrase)}</div>` : ''}</div></div></button>` : ''}`;
+  ecran.innerHTML = `${entete()}
+  <section class="scene">${DESSINS.cinema}<div class="texte">${texte}</div></section>${dessous}${semaine || ''}
   <section class="carte"><div class="bande">${membres.map((m, i) => `<div>${avatar(m, i)}${esc(m.prenom)}</div>`).join('')}</div>
-  ${etat.invitation ? `<div style="margin-top:14px"><button class="btn clair" data-a="inviter">Inviter mes amies (${membres.length} sur ${places})</button></div>` : ''}</section>`;
+  ${etat.invitation ? `<div style="margin-top:14px"><button class="btn clair" data-a="inviter">Inviter mes amies (${membres.length} sur ${places})</button></div>` : ''}</section>${barre()}`;
 };
 
-const rafraichir = async (force) => {
+// ---------- Navigation ----------
+const PAGES = {}, fichiers = {};
+let page = 'accueil', donnees = null, resume = null;
+const oublier = () => { PAGES[page]?.quitter?.(); etat = null; vu = ''; donnees = null; resume = null; page = 'accueil'; liens = {}; };
+const entete = () => { const i = etat.membres.findIndex(m => m.id === etat.moi); return `<header class="haut">${logo(38)}<span class="marque">cinéstar</span><button data-a="profil" aria-label="Mon profil et le groupe">${avatar(etat.membres[i], i)}</button></header>`; };
+const barre = () => `<nav aria-label="Menu">${[['accueil', 'Accueil'], ['nouvelles', 'Nouvelles'], ['liste', 'Liste'], ['capsule', 'Capsule'], ['map', 'Map']].map(([p, t]) => `<button data-a="aller" data-v="${p}" ${p === page || (page === 'mission' && p === 'accueil') ? 'aria-current="page"' : ''}>${icone(p)}${t}</button>`).join('')}</nav>`;
+const ouvrirPage = async (p, force) => {
+  if (page !== p) { PAGES[page]?.quitter?.(); page = p; vu = ''; force = true; scrollTo(0, 0); }
+  if (p === 'accueil') return rafraichir(force);
+  if (!vu) ecran.innerHTML = `${entete()}<p class="rien">Un instant…</p>${barre()}`;
+  try {
+    const d = await PAGES[p].charger();
+    if (page !== p) return;
+    const trace = JSON.stringify(d) + aujourdhui();
+    donnees = d;
+    if (!force && trace === vu) return;
+    vu = trace; PAGES[p].quitter?.();
+    ecran.innerHTML = entete() + PAGES[p].dessiner(d) + barre();
+    PAGES[p].apres?.(d);
+  } catch (e) {
+    if (page !== p || vu) throw e;
+    ecran.innerHTML = `${entete()}<div class="rien">${esc(enClair(e))}</div><div class="pile"><button class="btn clair" data-a="aller" data-v="${p}">Réessayer</button></div>${barre()}`;
+  }
+};
+const rafraichir = async force => {
   const nouveau = await appeler('mon_etat', { p_aujourdhui: aujourdhui() });
-  if (!nouveau) { etat = null; vu = ''; return false; }
-  await chargerLiens(nouveau.membres);
-  const trace = JSON.stringify(nouveau) + aujourdhui();
+  if (!nouveau) { oublier(); return false; }
+  let r = null;
+  if (page === 'accueil') try { r = await appeler('resume', { p_aujourdhui: aujourdhui() }); } catch (e) { if (e.code !== 'PGRST202') console.error(e); }
+  await chargerLiens([...nouveau.membres.map(m => m.photo), r?.nouvelle?.chemin]);
   etat = nouveau;
+  if (page !== 'accueil') return true;
+  resume = r;
+  const trace = JSON.stringify([nouveau, r]) + aujourdhui();
   if (force || trace !== vu) { vu = trace; voirAccueil(); }
   return true;
 };
@@ -158,7 +214,7 @@ const actions = {
   annuler: async () => { await appeler('annuler_date', { p_aujourdhui: aujourdhui() }); feuille.close(); await rafraichir(true); annoncer('Retrouvailles annulées'); },
   sortir: async () => {
     await appeler('quitter_appareil'); await sb.auth.signOut({ scope: 'local' });
-    etat = null; vu = ''; feuille.close(); voirConnexion();
+    oublier(); feuille.close(); voirConnexion();
   },
   inviter: async () => {
     const url = lienInvitation();
@@ -193,36 +249,49 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
   b.disabled = true;
-  try { await actions[b.dataset.a](); } catch (x) { annoncer(enClair(x)); } finally { b.disabled = false; }
+  try { await actions[b.dataset.a](b.dataset.v); } catch (x) { annoncer(enClair(x)); } finally { b.disabled = false; }
 });
+actions.aller = p => ouvrirPage(p);
+let aConfirmer = null;
+const confirmer = (titre, texte, suite) => {
+  aConfirmer = suite;
+  ouvrir(`<h2>${titre}</h2><p class="doux">${texte}</p><div class="pile"><button class="btn" data-a="confirme">Oui, supprimer</button><button class="btn clair" data-a="fermer">Non, garder</button></div>`);
+};
+actions.confirme = async () => { await aConfirmer(); aConfirmer = null; feuille.close(); };
 document.addEventListener('submit', async e => {
   e.preventDefault();
-  const f = e.target, b = f.querySelector('.btn'), zone = f.querySelector('.erreur');
+  const f = e.target, b = f.querySelector('button'), zone = f.querySelector('.erreur') || f.parentElement.querySelector(':scope > .erreur');
   if (b.disabled) return;
-  b.disabled = true; zone.textContent = '';
-  try { await envois[f.id](f); } catch (x) { zone.textContent = enClair(x); } finally { b.disabled = false; }
+  b.disabled = true; if (zone) zone.textContent = '';
+  try { await envois[f.dataset.e || f.id](f); } catch (x) { zone ? zone.textContent = enClair(x) : annoncer(enClair(x)); } finally { b.disabled = false; }
 });
 document.addEventListener('change', async e => {
-  const fichier = e.target.files?.[0];
-  if (!fichier) return;
-  const zone = e.target.closest('form,dialog').querySelector('.erreur');
-  zone.textContent = '';
+  const c = e.target;
+  if (c.type !== 'file' || !c.files.length || c.id === 'photosLieu') return;
+  const zone = c.closest('form,dialog')?.querySelector('.erreur'), choix = [...c.files];
+  if (zone) zone.textContent = '';
+  c.value = ''; c.disabled = true;
   try {
-    const blob = await reduire(fichier);
-    if (e.target.id === 'photo') {
-      photoChoisie = blob;
+    if (c.dataset.f) await fichiers[c.dataset.f](choix, c.dataset.v);
+    else if (c.id === 'photo') {
+      photoChoisie = await reduire(choix[0]);
       const a = $('#apercu'), img = new Image();
-      img.src = URL.createObjectURL(blob); img.alt = 'Ta photo';
+      img.src = URL.createObjectURL(photoChoisie); img.alt = 'Ta photo';
       a.classList.remove('vide'); a.replaceChildren(img);
     } else {
       annoncer('Envoi de la photo…');
-      await envoyerPhoto(etat.moi, blob); await rafraichir(true); feuille.close(); annoncer('Nouvelle photo enregistrée');
+      await envoyerPhoto(etat.moi, await reduire(choix[0]));
+      await rafraichir(true); if (page !== 'accueil') await ouvrirPage(page, true);
+      feuille.close(); annoncer('Nouvelle photo enregistrée');
     }
-  } catch (x) { zone.textContent = enClair(x); }
+  } catch (x) { zone ? zone.textContent = enClair(x) : annoncer(enClair(x)); } finally { c.disabled = false; }
 });
 
-// Le décompte et le groupe se mettent à jour quand on revient sur l'appli, puis chaque minute.
-const surveiller = () => { if (etat && document.visibilityState === 'visible') rafraichir().then(ok => { if (!ok) voirConnexion(); }).catch(() => {}); };
+// Tout se met à jour quand on revient sur l'appli, puis chaque minute, sans déranger une saisie.
+const surveiller = async () => {
+  if (!etat || document.visibilityState !== 'visible' || feuille.open || document.activeElement?.matches('input')) return;
+  try { if (!await rafraichir()) return voirConnexion(); if (page !== 'accueil') await ouvrirPage(page); } catch (e) { console.error(e); }
+};
 document.addEventListener('visibilitychange', surveiller);
 setInterval(surveiller, 60000);
 
@@ -243,6 +312,5 @@ const demarrer = async () => {
   }
 };
 actions.relancer = demarrer;
-demarrer().finally(() => $('#demarrage').classList.add('fini'));
+addEventListener('DOMContentLoaded', () => demarrer().finally(() => $('#demarrage').classList.add('fini')));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(console.error);
-}
