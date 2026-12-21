@@ -152,6 +152,7 @@ const voirAccueil = () => {
     dessous = `<div class="pile"><button class="btn" data-a="date">Proposer une date</button><button class="btn clair" data-a="derniere">${derniere ? 'Corriger la dernière fois' : 'Indiquer la dernière fois'}</button></div>`;
   }
   const r = resume, semaine = r && `<button class="carte rang large" data-a="aller" data-v="mission"><span class="vignette">${DESSINS.enveloppe}</span><div><b>Mission secrète</b><div class="doux petit">Une cible, une mission, chut !</div></div></button>
+  <button class="carte rang large ${r.gloire ? 'neuf' : ''}" data-a="aller" data-v="gloire"><span class="vignette">${DESSINS.gloire}</span><div><b>Pas de photo, pas de gloire</b><div class="${r.gloire ? 'rouge' : 'doux'} petit">${r.gloire ? (r.gloire > 1 ? r.gloire + ' missions t’attendent !' : 'Une mission t’attend !') : 'Donne une mission à une amie'}</div></div></button>
   ${r.reunion ? '<button class="carte rang large" data-a="aller" data-v="capsule"><span class="vignette">' + DESSINS.boite + '</span><div><b>La capsule s’ouvre !</b><div class="doux petit">Entre ton morceau de code</div></div></button>' : ''}
   ${(r.a_ouvrir || []).some(id => !dejaVus().includes(id)) ? '<button class="carte rang large" data-a="aller" data-v="capsule"><span class="vignette">' + DESSINS.boite + '</span><div><b>Un souvenir s’est ouvert !</b><div class="doux petit">Va vite le découvrir</div></div></button>' : ''}
   ${r.nouvelle ? `<button class="carte image large" data-a="aller" data-v="nouvelles">${image(r.nouvelle.chemin, 'Dernière nouvelle')}<div class="rang dedans">${rond(r.nouvelle.membre)}<div><b>${prenom(r.nouvelle.membre)}</b><span class="doux petit"> · ${nomDuJour(r.nouvelle.jour)}</span>${r.nouvelle.phrase ? `<div>${esc(r.nouvelle.phrase)}</div>` : ''}</div></div></button>` : ''}`;
@@ -167,7 +168,7 @@ const PAGES = {}, fichiers = {};
 let page = 'accueil', donnees = null, resume = null;
 const oublier = () => { PAGES[page]?.quitter?.(); etat = null; vu = ''; donnees = null; resume = null; page = 'accueil'; liens = {}; photoGroupe = null; groupeLu = 0; };
 const entete = () => { const i = etat.membres.findIndex(m => m.id === etat.moi); return `<header class="haut">${logo(38)}<span class="marque">cinéstar</span><button data-a="profil" aria-label="Mon profil et le groupe">${avatar(etat.membres[i], i)}</button></header>`; };
-const barre = () => `<nav aria-label="Menu">${[['accueil', 'Accueil'], ['nouvelles', 'Nouvelles'], ['liste', 'Liste'], ['capsule', 'Capsule'], ['map', 'Map']].map(([p, t]) => `<button data-a="aller" data-v="${p}" ${p === page || (['mission', 'calendrier'].includes(page) && p === 'accueil') ? 'aria-current="page"' : ''}>${icone(p)}${t}</button>`).join('')}</nav>`;
+const barre = () => `<nav aria-label="Menu">${[['accueil', 'Accueil'], ['nouvelles', 'Nouvelles'], ['liste', 'Liste'], ['capsule', 'Capsule'], ['map', 'Map']].map(([p, t]) => `<button data-a="aller" data-v="${p}" ${p === page || (['mission', 'calendrier', 'gloire'].includes(page) && p === 'accueil') ? 'aria-current="page"' : ''}>${icone(p)}${t}</button>`).join('')}</nav>`;
 // Avec force, on rafraîchit la page affichée ; si on l'a quittée entre-temps, on ne fait rien.
 const ouvrirPage = async (p, force) => {
   if (force && page !== p) return;

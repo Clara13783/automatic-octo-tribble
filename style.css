@@ -50,7 +50,7 @@ nav button[aria-current]{background:var(--tint);color:var(--redt)}
 .carte.image{padding:0;overflow:hidden}.dedans{padding:14px 16px}.boutons{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 16px}
 .photo{display:block;width:100%;max-height:560px;object-fit:cover;background:var(--tint)}.photo.arrondie,dialog .photo{border-radius:20px;margin-top:12px}.photo.arrondie{max-height:45vh}
 .absente{display:grid;place-items:center;min-height:150px;color:var(--soft)}
-label.btn,label.mini{cursor:pointer;position:relative}label.mini{display:inline-flex;align-items:center}label:focus-within{outline:3px solid #f0b548;outline-offset:2px}label.champ:focus-within,.duo label:focus-within{outline:0}
+label.btn,label.mini{cursor:pointer;position:relative}label.mini{display:inline-flex;align-items:center}label:focus-within{outline:3px solid #f0b548;outline-offset:2px}label.champ:focus-within,.duo label:focus-within,label.qui:focus-within{outline:0}
 .rien{text-align:center;color:var(--soft);padding:36px 12px}.rouge{color:var(--redt)}.fait{color:var(--sea);font-weight:600}.sous{margin-top:30px}
 .puces{display:flex;gap:8px;overflow-x:auto;margin:14px -18px 0;padding:3px 18px;scrollbar-width:none}.puces::-webkit-scrollbar{display:none}
 .puces button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--soft);font-weight:600}.puces button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -79,6 +79,9 @@ input::file-selector-button{min-height:44px;padding:0 16px;margin-right:10px;bor
 /* Photo du groupe sur l'accueil */
 .affiche{border-radius:30px;overflow:hidden;background:#7d1b3a;color:#fff}.affiche .photo{aspect-ratio:3/2;max-height:none}.affiche .texte{padding:16px 16px 20px;text-align:center;font-weight:700;perspective:600px}
 .affiche .gros{font-size:clamp(52px,18vw,80px)}.affiche .gros.mots{font-size:clamp(28px,8.5vw,38px)}.photoGroupe{margin-top:12px}
+/* Pas de photo, pas de gloire */
+.trophee{width:150px;margin:0 auto 6px}.dedans .ordre{margin:12px 0 4px}
+textarea{width:100%;border-radius:24px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:14px 20px;font:inherit;font-weight:400;resize:vertical}
 /* Calendrier et souvenirs */
 .calendrier{padding:12px}.fleche{width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--redt);font-size:26px;line-height:1;flex:none}
 .jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}.entetes{margin-top:10px;text-align:center;font-size:14px;font-weight:600;color:var(--soft)}
