@@ -76,4 +76,15 @@ label.btn,label.mini{cursor:pointer;position:relative}label.mini{display:inline-
 .vignette{width:62px;flex:none}.vignette svg{display:block;width:100%}.lettre{animation:monte .5s cubic-bezier(.2,1.3,.4,1)}.ordre{font:600 25px/1.25 Gabarito,sans-serif;margin:18px 0 8px}.texteMission{margin:10px 0 6px}
 .leaflet-bar a.leaflet-disabled{background:var(--card);color:var(--soft);opacity:.75}
 input::file-selector-button{min-height:44px;padding:0 16px;margin-right:10px;border:0;border-radius:22px;background:var(--seabg);color:var(--sea);font:700 15px Figtree,sans-serif}
+/* Calendrier et souvenirs */
+.calendrier{padding:12px}.fleche{width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--redt);font-size:26px;line-height:1;flex:none}
+.jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}.entetes{margin-top:10px;text-align:center;font-size:14px;font-weight:600;color:var(--soft)}
+.jours button{display:grid;align-content:center;justify-items:center;gap:3px;aspect-ratio:1/1.1;border-radius:14px;font-weight:600;border:2px solid transparent}.jours button:disabled{color:var(--soft);opacity:.5}
+.jours .auj{border-color:var(--soft)}.jours .toutes{background:var(--seabg);border-color:var(--sea)}.jours .prevu{background:#f0b548;color:#2a1a24}.libre .jours button:not(:disabled){border-color:var(--line)}.libre .jours .toutes{border-color:var(--sea)!important}
+.points{display:flex;gap:2px;height:7px}.points i,.cles i{width:7px;height:7px;border-radius:50%;display:block}.prevu .points i{box-shadow:0 0 0 1px #fff}.cles{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px}.cles span{display:flex;align-items:center;gap:6px}.cles i{width:11px;height:11px}
+@media(prefers-color-scheme:dark){.points i,.cles i{box-shadow:0 0 0 1.5px #f7edf1}}
+.grille button{position:relative}.lecture{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:#1b1218b3;color:#fff;display:grid;place-items:center;padding-left:3px}
+dialog video.photo{max-height:60vh;object-fit:contain;background:#000}.neuf{outline:3px solid #f0b548}
+input[type=datetime-local]{width:100%;min-height:54px;border-radius:27px;border:1.5px solid var(--line);background:var(--card);padding:0 20px;font-size:17px;-webkit-appearance:none;appearance:none}
+.siDate,.siChoix{display:none!important}form:has([value=date]:checked) .siDate{display:grid!important}form:has([value=choix]:checked) .siChoix{display:flex!important;flex-wrap:wrap;gap:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,7 +1,7 @@
 // Garde les fichiers de l'appli pour qu'elle s'ouvre même avec un mauvais réseau.
 // Les photos et les données du groupe ne sont jamais gardées ici.
-const CACHE = 'cinestar-2';
-const FICHIERS = ['./', 'style.css', 'app.js', 'pages-souvenirs.js', 'pages-map-missions.js', 'leaflet.js', 'leaflet.css', 'config.js', 'dessins.js', 'supabase.js', 'icones/logo.svg', 'manifest.webmanifest'];
+const CACHE = 'cinestar-3';
+const FICHIERS = ['./', 'style.css', 'app.js', 'pages-souvenirs.js', 'pages-map-missions.js', 'pages-calendrier.js', 'leaflet.js', 'leaflet.css', 'config.js', 'dessins.js', 'supabase.js', 'icones/logo.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

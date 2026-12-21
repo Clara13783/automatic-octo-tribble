@@ -86,6 +86,7 @@ PAGES.capsule = {
       d.photos = await appeler('photos_capsule', { p_id: capsuleOuverte }) || [];
       await chargerLiens(d.photos.map(p => p.chemin), 'capsule');
     }
+    await chargerLiens((d.programmes || []).map(p => p.chemin), 'capsule');
     return d;
   },
   dessiner: d => capsuleOuverte ? vueOuverte(d) : d.commence_le ? vueCodes(d) : vueFermee(d),
@@ -93,8 +94,8 @@ PAGES.capsule = {
 const vueOuverte = d => {
   const fete = memoire.lire('capsuleVue') !== capsuleOuverte && capsuleOuverte === d.ouvertes[0]?.id;
   if (fete) { memoire.ecrire('capsuleVue', capsuleOuverte); setTimeout(feter, 100); }
-  return `<div class="centre"><h1>${fete ? 'Elle est ouverte !' : 'Vos souvenirs'}</h1><p class="doux">${pluriel(d.photos.length, 'photo')} rien que pour vous</p></div>
-  <div class="grille ${fete ? 'fete' : ''}">${d.photos.map((p, k) => `<button data-a="grande" data-v="${esc(p.chemin)}" style="--d:${Math.min(k, 14) * .12}s" aria-label="Agrandir la photo de ${prenom(p.membre)}">${image(p.chemin, '')}</button>`).join('')}</div>
+  return `<div class="centre"><h1>${fete ? 'Elle est ouverte !' : 'Vos souvenirs'}</h1><p class="doux">${pluriel(d.photos.length, 'souvenir')} rien que pour vous</p></div>
+  <div class="grille ${fete ? 'fete' : ''}">${d.photos.map((p, k) => `<button data-a="grande" data-v="${esc(p.chemin)}" style="--d:${Math.min(k, 14) * .12}s" aria-label="Agrandir la photo de ${prenom(p.membre)}">${image(p.chemin, '', true)}</button>`).join('')}</div>
   <div class="pile"><button class="btn clair" data-a="refermer">Voir la nouvelle capsule</button></div>`;
 };
 const vueCodes = d => {
@@ -107,20 +108,58 @@ const vueCodes = d => {
   <button class="btn clair" data-a="annulerOuverture">Annuler l’ouverture</button></div>
   <p class="doux petit" style="margin-top:14px">S’il ne manque qu’une amie et qu’elle ne répond pas, vous pourrez ouvrir sans elle au bout de 24 h.</p>`;
 };
-const vueFermee = d => `<div class="centre"><h1>La capsule</h1><div class="boite">${DESSINS.boite}</div><div class="gros rouge">${d.nombre}</div>
-  <b>${d.nombre > 1 ? 'photos vous attendent' : d.nombre ? 'photo vous attend' : 'photo pour le moment'}</b><p class="doux">Personne ne peut les voir avant vos retrouvailles, même pas toi.</p></div>
-  <div class="pile">${boutonPhoto('Déposer des photos', 'capsule', '', true)}${d.nombre ? '<button class="btn clair" data-a="reunies">On est réunies</button>' : ''}</div>
-  ${d.ouvertes.length ? `<h2 class="sous">Déjà ouvertes</h2>${d.ouvertes.map(o => `<button class="carte rang large" data-a="revoir" data-v="${o.id}"><div><b>${joli(versTexte(new Date(o.ouverte_le)))}</b><div class="doux petit">${pluriel(o.nombre, 'photo')}</div></div></button>`).join('')}` : ''}`;
-const suiteOuverture = async r => { if (r.ouverte) capsuleOuverte = r.id; await ouvrirPage('capsule', true); };
-fichiers.capsule = async liste => {
-  const id = donnees.id, choisies = [...liste].slice(0, 20), chemins = []; let rates = 0;
-  for (const [k, f] of choisies.entries()) {
-    annoncer(`Dépôt ${k + 1} sur ${choisies.length}…`);
-    try { chemins.push(await envoyer(id, await reduire(f, 1600), 'capsule')); } catch (e) { console.error(e); rates++; }
-  }
-  if (chemins.length) await appeler('deposer_photos', { p_chemins: chemins });
+const vueFermee = d => {
+  const liste = d.programmes || [], prets = liste.filter(p => p.chemin), attente = liste.filter(p => !p.chemin);
+  const pourQui = p => p.pour ? (p.pour.includes(etat.moi) && p.pour.length === 1 ? 'pour toi' : 'pour ' + p.pour.map(x => x === etat.moi ? 'toi' : prenom(x)).join(', ')) : 'pour toutes';
+  return `<div class="centre"><h1>La capsule</h1></div>
+  ${prets.map(p => `<button class="carte rang large ${dejaVus().includes(p.id) ? '' : 'neuf'}" data-a="ouvrirSouvenir" data-v="${p.id}">${rond(p.membre)}<div><b>${dejaVus().includes(p.id) ? 'Souvenir' : 'À ouvrir : un souvenir'} de ${prenom(p.membre)}</b><div class="doux petit">${pourQui(p)}, depuis le ${moment(p.ouvre_le)}</div></div></button>`).join('')}
+  <div class="centre"><div class="boite">${DESSINS.boite}</div><div class="gros rouge">${d.nombre}</div>
+  <b>${d.nombre > 1 ? 'souvenirs vous attendent' : d.nombre ? 'souvenir vous attend' : 'souvenir pour le moment'}</b><p class="doux">Personne ne peut les voir avant l’ouverture, même pas toi.</p></div>
+  <div class="pile">${boutonPhoto('Déposer des photos ou vidéos', 'capsule', '', true).replace('accept="image/*"', 'accept="image/*,video/*"')}${d.nombre ? '<button class="btn clair" data-a="reunies">On est réunies</button>' : ''}</div>
+  ${attente.length ? `<h2 class="sous">Avec une date</h2>${attente.map(p => `<div class="carte rang">${rond(p.membre)}<div><b>${moment(p.ouvre_le)}</b><div class="doux petit">De ${p.membre === etat.moi ? 'toi' : prenom(p.membre)}, ${pourQui(p)}</div></div>${icone('capsule')}</div>`).join('')}` : ''}
+  ${d.ouvertes.length ? `<h2 class="sous">Déjà ouvertes</h2>${d.ouvertes.map(o => `<button class="carte rang large" data-a="revoir" data-v="${o.id}"><div><b>${joli(versTexte(new Date(o.ouverte_le)))}</b><div class="doux petit">${pluriel(o.nombre, 'souvenir')}</div></div></button>`).join('')}` : ''}`;
+};
+const moment = t => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+actions.ouvrirSouvenir = async id => {
+  const p = donnees.programmes.find(x => x.id === id), neuf = !dejaVus().includes(id);
+  memoire.ecrire('souvenirsVus', JSON.stringify([...new Set([...dejaVus(), id])].slice(-400)));
+  ouvrir(`<h2>De ${p.membre === etat.moi ? 'toi' : prenom(p.membre)}</h2>${image(p.chemin, 'Souvenir')}<div class="pile"><button class="btn clair" data-a="fermer">Fermer</button></div>`);
+  if (neuf) feter();
   await ouvrirPage('capsule', true);
-  annoncer(rates ? `Photos non déposées : ${rates}. Réessaie.` : liste.length > 20 ? 'Les 20 premières photos sont à l’abri. Dépose les autres ensuite.' : 'C’est bien à l’abri !');
+};
+const suiteOuverture = async r => { if (r.ouverte) capsuleOuverte = r.id; await ouvrirPage('capsule', true); };
+const MAX_VIDEO = 50 * 1024 * 1024, EXTENSIONS = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+let aDeposer = [];
+fichiers.capsule = async liste => {
+  const videos = liste.filter(f => f.type.startsWith('video/'));
+  if (videos.some(f => !EXTENSIONS[f.type])) throw Object.assign(new Error('Ce format de vidéo n’est pas accepté. Essaie en MP4.'), { clair: true });
+  if (videos.some(f => f.size > MAX_VIDEO)) throw Object.assign(new Error('Vidéo trop lourde : 50 Mo maximum, soit environ 30 secondes.'), { clair: true });
+  if (liste.length > 20) throw Object.assign(new Error('20 fichiers maximum à la fois.'), { clair: true });
+  aDeposer = liste;
+  const demain = new Date(); demain.setDate(demain.getDate() + 1);
+  ouvrir(`<h2>${pluriel(liste.length, 'souvenir')} à déposer</h2><form class="pile" id="depot">
+  <fieldset><legend>Ça s’ouvre quand ?</legend><div class="duo" style="width:100%"><label><input type="radio" name="quand" value="reunion" checked><span>On est réunies</span></label><label><input type="radio" name="quand" value="date"><span>À une date</span></label></div></fieldset>
+  <label class="champ siDate">Le jour et l’heure<input id="ouvreLe" type="datetime-local" value="${versTexte(demain)}T18:00"></label>
+  <fieldset><legend>Qui pourra l’ouvrir ?</legend><div class="duo" style="width:100%"><label><input type="radio" name="qui" value="toutes" checked><span>Tout le monde</span></label><label><input type="radio" name="qui" value="choix"><span>Je choisis</span></label></div>
+  <div class="siChoix">${etat.membres.filter(m => m.id !== etat.moi).map(m => `<label class="qui"><input type="checkbox" name="pour" value="${m.id}"><span>${esc(m.prenom)}</span></label>`).join('') || '<p class="doux">Tes amies ne sont pas encore dans le groupe.</p>'}</div></fieldset>
+  <p class="doux petit">Une fois déposé, tu ne pourras plus le reprendre avant l’ouverture.</p><p class="erreur" role="alert"></p><button class="btn">Déposer</button><button type="button" class="btn clair" data-a="fermer">Annuler</button></form>`);
+};
+envois.depot = async f => {
+  const val = n => f.querySelector(`[name=${n}]:checked`).value, clair = t => Object.assign(new Error(t), { clair: true });
+  const quand = val('quand') === 'date' ? new Date(f.querySelector('#ouvreLe').value) : null;
+  if (quand && !(quand > new Date())) throw clair('Choisis une date et une heure à venir.');
+  const pour = val('qui') === 'choix' ? [...f.querySelectorAll('[name=pour]:checked')].map(c => c.value) : null;
+  if (pour && !pour.length) throw clair('Choisis au moins une amie.');
+  await appeler('voir_calendrier'); // Vérifie que la base est à jour avant tout envoi.
+  const id = donnees.id, chemins = [], rates = [];
+  for (const [k, x] of aDeposer.entries()) {
+    annoncer(`Dépôt ${k + 1} sur ${aDeposer.length}…`);
+    try { chemins.push(x.type.startsWith('video/') ? await envoyer(id, x, 'capsule', etat.moi, EXTENSIONS[x.type]) : await envoyer(id, await reduire(x, 1600), 'capsule')); } catch (e) { console.error(e); rates.push(x); }
+  }
+  if (chemins.length) await appeler('deposer_souvenirs', { p_chemins: chemins, p_pour: pour, p_ouvre_le: quand?.toISOString() ?? null });
+  aDeposer = rates; await ouvrirPage('capsule', true);
+  if (rates.length) throw clair(`${pluriel(rates.length, 'fichier')} pas encore envoyé${rates.length > 1 ? 's' : ''}. Touche « Déposer » pour réessayer.`);
+  feuille.close(); annoncer('C’est bien à l’abri !');
 };
 envois.morceau = async f => suiteOuverture(await appeler('entrer_morceau', { p_membre: f.dataset.v, p_code: f.querySelector('input').value }));
 actions.reunies = async () => { await appeler('commencer_ouverture'); await ouvrirPage('capsule', true); };

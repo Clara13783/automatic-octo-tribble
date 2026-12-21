@@ -77,9 +77,9 @@ const reduire = (fichier, max = 0) => new Promise((ok, non) => {
   img.onerror = () => { URL.revokeObjectURL(url); non(Object.assign(new Error('Cette photo ne peut pas être lue. Essaie avec une autre.'), { clair: true })); };
   img.src = url;
 });
-const envoyer = async (dossier, blob, seau = 'photos', id = etat.moi) => {
-  const chemin = `${dossier}/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const { error } = await sb.storage.from(seau).upload(chemin, blob, { contentType: 'image/jpeg' });
+const envoyer = async (dossier, blob, seau = 'photos', id = etat.moi, ext = 'jpg') => {
+  const chemin = `${dossier}/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await sb.storage.from(seau).upload(chemin, blob, { contentType: blob.type || 'image/jpeg' });
   if (error) throw error;
   return chemin;
 };
@@ -95,11 +95,18 @@ const ICONES = {
   map: '<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', ok: '<path d="M5 13l4.500 4.500L19 7.500"/>',
 };
 const icone = k => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg>`;
+const dejaVus = () => { try { return JSON.parse(memoire.lire('souvenirsVus')) || []; } catch { return []; } };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const membre = id => etat.membres.find(m => m.id === id);
 const prenom = id => esc(membre(id)?.prenom || 'une amie');
 const rond = (id, plus) => { const i = etat.membres.findIndex(m => m.id === id); return i < 0 ? '' : avatar(etat.membres[i], i, plus); };
-const image = (chemin, alt = 'Photo') => { const u = liens[chemin]?.url; return u ? `<img class="photo" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">` : '<div class="photo absente">Photo indisponible</div>'; };
+const estVideo = c => /\.(mp4|mov|webm)$/i.test(c || '');
+const image = (chemin, alt = 'Photo', apercu = false) => {
+  const u = liens[chemin]?.url;
+  if (!u) return '<div class="photo absente">Souvenir indisponible</div>';
+  if (!estVideo(chemin)) return `<img class="photo" src="${esc(u)}" alt="${esc(alt)}" loading="lazy">`;
+  return apercu ? `<video class="photo" src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video><span class="lecture" aria-hidden="true">▶</span>` : `<video class="photo" src="${esc(u)}" controls playsinline preload="metadata"></video>`;
+};
 const nomDuJour = j => j === aujourdhui() ? 'Aujourd’hui' : j === decaler(-1) ? 'Hier' : new Date(versUTC(j)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const boutonPhoto = (texte, action, val = '', plusieurs = false) => `<label class="btn choix">${texte}<input type="file" accept="image/*" data-f="${action}" data-v="${esc(val)}" ${plusieurs ? 'multiple' : ''}></label>`;
 
@@ -138,14 +145,15 @@ const voirAccueil = () => {
   if (prochaine) {
     const n = ecart(aujourdhui(), prochaine.jour);
     texte = n ? `<div class="gros">J-${n}</div>avant de se revoir` : '<div class="gros mots">C’est aujourd’hui !</div>';
-    dessous = `<div class="carte rang"><div><b>${joli(prochaine.jour)}</b>${prochaine.par ? `<div class="doux petit">Proposé par ${esc(prochaine.par)}</div>` : ''}</div><button class="mini" data-a="date">Modifier</button></div>`;
+    dessous = `<div class="carte rang"><div><b>${joli(prochaine.jour)}</b>${prochaine.par ? `<div class="doux petit">Proposé par ${esc(prochaine.par)}</div>` : ''}</div><button class="mini" data-a="date">Calendrier</button></div>`;
   } else {
     const n = derniere && ecart(derniere, aujourdhui());
     texte = n ? `<div class="gros">${n}</div>${n > 1 ? 'jours' : 'jour'} sans se voir` : '<div class="gros mots">On se voit quand ?</div>';
     dessous = `<div class="pile"><button class="btn" data-a="date">Proposer une date</button><button class="btn clair" data-a="derniere">${derniere ? 'Corriger la dernière fois' : 'Indiquer la dernière fois'}</button></div>`;
   }
-  const r = resume, semaine = r && `<button class="carte rang large" data-a="aller" data-v="mission"><span class="vignette">${DESSINS.enveloppe}</span><div><b>Mission secrète</b><div class="doux petit">Une cible, une mission, chaque semaine</div></div></button>
+  const r = resume, semaine = r && `<button class="carte rang large" data-a="aller" data-v="mission"><span class="vignette">${DESSINS.enveloppe}</span><div><b>Mission secrète</b><div class="doux petit">Une cible, une mission, chut !</div></div></button>
   ${r.reunion ? '<button class="carte rang large" data-a="aller" data-v="capsule"><span class="vignette">' + DESSINS.boite + '</span><div><b>La capsule s’ouvre !</b><div class="doux petit">Entre ton morceau de code</div></div></button>' : ''}
+  ${(r.a_ouvrir || []).some(id => !dejaVus().includes(id)) ? '<button class="carte rang large" data-a="aller" data-v="capsule"><span class="vignette">' + DESSINS.boite + '</span><div><b>Un souvenir s’est ouvert !</b><div class="doux petit">Va vite le découvrir</div></div></button>' : ''}
   ${r.nouvelle ? `<button class="carte image large" data-a="aller" data-v="nouvelles">${image(r.nouvelle.chemin, 'Dernière nouvelle')}<div class="rang dedans">${rond(r.nouvelle.membre)}<div><b>${prenom(r.nouvelle.membre)}</b><span class="doux petit"> · ${nomDuJour(r.nouvelle.jour)}</span>${r.nouvelle.phrase ? `<div>${esc(r.nouvelle.phrase)}</div>` : ''}</div></div></button>` : ''}`;
   ecran.innerHTML = `${entete()}
   <section class="scene">${DESSINS.cinema}<div class="texte">${texte}</div></section>${dessous}${semaine || ''}
@@ -158,8 +166,10 @@ const PAGES = {}, fichiers = {};
 let page = 'accueil', donnees = null, resume = null;
 const oublier = () => { PAGES[page]?.quitter?.(); etat = null; vu = ''; donnees = null; resume = null; page = 'accueil'; liens = {}; };
 const entete = () => { const i = etat.membres.findIndex(m => m.id === etat.moi); return `<header class="haut">${logo(38)}<span class="marque">cinéstar</span><button data-a="profil" aria-label="Mon profil et le groupe">${avatar(etat.membres[i], i)}</button></header>`; };
-const barre = () => `<nav aria-label="Menu">${[['accueil', 'Accueil'], ['nouvelles', 'Nouvelles'], ['liste', 'Liste'], ['capsule', 'Capsule'], ['map', 'Map']].map(([p, t]) => `<button data-a="aller" data-v="${p}" ${p === page || (page === 'mission' && p === 'accueil') ? 'aria-current="page"' : ''}>${icone(p)}${t}</button>`).join('')}</nav>`;
+const barre = () => `<nav aria-label="Menu">${[['accueil', 'Accueil'], ['nouvelles', 'Nouvelles'], ['liste', 'Liste'], ['capsule', 'Capsule'], ['map', 'Map']].map(([p, t]) => `<button data-a="aller" data-v="${p}" ${p === page || (['mission', 'calendrier'].includes(page) && p === 'accueil') ? 'aria-current="page"' : ''}>${icone(p)}${t}</button>`).join('')}</nav>`;
+// Avec force, on rafraîchit la page affichée ; si on l'a quittée entre-temps, on ne fait rien.
 const ouvrirPage = async (p, force) => {
+  if (force && page !== p) return;
   if (page !== p) { PAGES[page]?.quitter?.(); page = p; vu = ''; force = true; scrollTo(0, 0); }
   if (p === 'accueil') return rafraichir(force);
   if (!vu) ecran.innerHTML = `${entete()}<p class="rien">Un instant…</p>${barre()}`;

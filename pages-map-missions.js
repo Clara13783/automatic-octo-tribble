@@ -53,7 +53,7 @@ envois.lieu = async f => {
   await appeler('enregistrer_lieu', { p_id: l.id || null, p_nom: f.querySelector('#nomLieu').value, p_lat: l.lat, p_lon: l.lon, p_jour: visite ? jour : null,
     p_membres: [...f.querySelectorAll('[name=membres]:checked')].map(c => c.value), p_photos: photos, p_idee: l.idee || null });
   vueCarte = { centre: [l.lat, l.lon], zoom: Math.max(vueCarte.zoom, 5) };
-  feuille.close(); await ouvrirPage('map', true); annoncer('C’est sur la map !');
+  feuille.close(); await ouvrirPage('map'); annoncer('C’est sur la map !');
 };
 actions.lieu = id => {
   const l = donnees.find(x => x.id === id);
@@ -65,30 +65,26 @@ actions.modifierLieu = id => { const l = donnees.find(x => x.id === id); feuille
 actions.oterLieu = id => confirmer('Supprimer cet endroit ?', 'Il disparaîtra de la map pour tout le groupe.', async () => { await appeler('supprimer_lieu', { p_id: id }); await ouvrirPage('map', true); });
 
 // ---------- Missions secrètes ----------
-let voirRevelations = false;
 const RESULTAT = { reussie: 'Mission réussie', demasquee: 'Démasquée' };
 const retour = '<button class="btn clair" data-a="aller" data-v="accueil">Retour à l’accueil</button>';
 const enveloppe = (texte, boutons) => `<div class="centre"><h1>Mission secrète</h1><div class="boite">${DESSINS.enveloppe}</div>${texte}</div><div class="pile">${boutons}${retour}</div>`;
 PAGES.mission = {
-  charger: () => appeler('ma_mission'),
+  charger: () => appeler('mission_en_cours'),
   dessiner: d => {
-    if (d.attente) return enveloppe(`<p>Les missions commenceront quand vous serez ${etat.places} dans le groupe.</p>`, '');
-    if (d.revelations.length && (d.revelee || voirRevelations)) return `<h1>Les révélations</h1><p class="doux">Semaine du ${joli(d.semaine_revelee).toLowerCase()}</p>
-      ${d.revelations.map(r => `<article class="carte"><div class="rang">${rond(r.agente)}<div><b>${prenom(r.agente)}</b> avait pour cible <b>${prenom(r.cible)}</b></div></div><p class="texteMission">${esc(r.mission)}</p><b class="petit ${r.statut === 'reussie' ? 'fait' : 'rouge'}">${RESULTAT[r.statut] || 'Pas terminée'}</b></article>`).join('')}
-      <div class="pile">${d.revelee ? '<p class="doux centre">Nouvelle enveloppe lundi !</p>' : '<button class="btn" data-a="maMission">Revenir à ma mission</button>'}${retour}</div>`;
-    const plus = (d.revelations.length ? '<button class="btn clair" data-a="revelations">Les dernières révélations</button>' : '') + '<button class="btn clair" data-a="proposerMission">Inventer une mission</button>';
-    if (!d.cible) return enveloppe('<p>Ta première enveloppe arrive lundi.</p>', plus);
-    if (memoire.lire('enveloppe') !== etat.moi + d.semaine) return enveloppe('<b>Pour tes yeux seulement</b><p class="doux">Vérifie que personne ne regarde ton écran.</p>', `<button class="btn" data-a="decacheter">Ouvrir l’enveloppe</button>${plus}`);
-    const suite = d.statut === 'en cours'
-      ? `<button class="btn" data-a="finir" data-v="reussie">Mission réussie</button><button class="btn clair" data-a="finir" data-v="demasquee">Elle m’a démasquée</button>${d.changee ? '' : '<button class="btn clair" data-a="autreMission">Changer de mission (1 fois)</button>'}`
-      : `<div class="carte" style="margin:0"><b>${d.statut === 'reussie' ? `Bien joué, agente ${prenom(etat.moi)} !` : 'Aïe, démasquée !'}</b><div class="doux petit">Le secret est gardé jusqu’à dimanche 18 h.</div></div><button class="btn clair" data-a="finir" data-v="en cours">Je me suis trompée</button>`;
-    return `<h1>Ta mission</h1><p class="doux">À accomplir avant dimanche 18 h.</p><article class="carte lettre"><div class="rang">${rond(d.cible, 'grand')}<div><span class="doux petit">Ta cible</span><h2>${prenom(d.cible)}</h2></div></div><p class="ordre">${esc(d.mission)}</p><p class="doux petit">Elle ne doit se douter de rien.</p></article><div class="pile">${suite}${plus}${retour}</div>`;
+    if (d.attente) return enveloppe('<p>Les missions commenceront dès qu’une amie t’aura rejointe.</p>', '');
+    const inventer = '<button class="btn clair" data-a="proposerMission">Inventer une mission</button>';
+    const finies = d.finies.length ? `<h2 class="sous">Les révélations</h2>${d.finies.map(r => `<article class="carte"><div class="rang">${rond(r.agente)}<div><b>${prenom(r.agente)}</b> avait pour cible <b>${prenom(r.cible)}</b></div></div><p class="texteMission">${esc(r.mission)}</p><b class="petit ${r.statut === 'reussie' ? 'fait' : 'rouge'}">${RESULTAT[r.statut]}</b></article>`).join('')}` : '';
+    if (memoire.lire('enveloppe') !== d.id) return enveloppe('<b>Pour tes yeux seulement</b><p class="doux">Vérifie que personne ne regarde ton écran.</p>', `<button class="btn" data-a="decacheter">Ouvrir l’enveloppe</button>${inventer}`) + finies;
+    return `<h1>Ta mission</h1><p class="doux">Prends tout ton temps.</p><article class="carte lettre"><div class="rang">${rond(d.cible, 'grand')}<div><span class="doux petit">Ta cible</span><h2>${prenom(d.cible)}</h2></div></div><p class="ordre">${esc(d.mission)}</p><p class="doux petit">Elle ne doit se douter de rien.</p></article>
+    <div class="pile"><button class="btn" data-a="finir" data-v="reussie">Mission réussie</button><button class="btn clair" data-a="finir" data-v="demasquee">Elle m’a démasquée</button>${d.changee ? '' : '<button class="btn clair" data-a="autreMission">Changer de mission (1 fois)</button>'}${inventer}${retour}</div>${finies}`;
   },
 };
-actions.decacheter = async () => { memoire.ecrire('enveloppe', etat.moi + donnees.semaine); await ouvrirPage('mission', true); };
-actions.finir = async s => { await appeler('finir_mission', { p_statut: s }); await ouvrirPage('mission', true); };
-actions.autreMission = async () => { await appeler('changer_mission'); await ouvrirPage('mission', true); };
-actions.revelations = async () => { voirRevelations = true; await ouvrirPage('mission', true); };
-actions.maMission = async () => { voirRevelations = false; await ouvrirPage('mission', true); };
-actions.proposerMission = () => ouvrir(`<h2>Inventer une mission</h2><p class="doux">Elle sera tirée au sort une semaine. Il faut pouvoir la faire à distance.</p><form class="pile" id="inventer"><label class="champ">La mission<input id="texteMission" type="text" minlength="5" maxlength="140" placeholder="Lui faire…" autocomplete="off" required></label><p class="erreur" role="alert"></p><button class="btn">Ajouter</button><button type="button" class="btn clair" data-a="fermer">Fermer</button></form>`);
+actions.decacheter = async () => { memoire.ecrire('enveloppe', donnees.id); await ouvrirPage('mission', true); };
+actions.finir = s => {
+  const id = donnees.id;
+  ouvrir(`<h2>${s === 'reussie' ? 'Mission réussie ?' : 'Tu es démasquée ?'}</h2><p class="doux">Ta mission sera révélée à tout le groupe, et tu recevras une nouvelle enveloppe.</p><div class="pile"><button class="btn" data-a="finirVraiment" data-v="${s}">Oui, tout révéler</button><button class="btn clair" data-a="fermer">Pas encore</button></div>`);
+  actions.finirVraiment = async r => { await appeler('terminer_mission', { p_id: id, p_statut: r }); feuille.close(); await ouvrirPage('mission', true); if (r === 'reussie') feter(); annoncer(r === 'reussie' ? 'Bien joué, agente !' : 'Aïe ! La prochaine sera la bonne.'); };
+};
+actions.autreMission = async () => { await appeler('echanger_mission', { p_id: donnees.id }); await ouvrirPage('mission', true); };
+actions.proposerMission = () => ouvrir(`<h2>Inventer une mission</h2><p class="doux">Elle sera tirée au sort un jour. Il faut pouvoir la faire à distance.</p><form class="pile" id="inventer"><label class="champ">La mission<input id="texteMission" type="text" minlength="5" maxlength="140" placeholder="Lui faire…" autocomplete="off" required></label><p class="erreur" role="alert"></p><button class="btn">Ajouter</button><button type="button" class="btn clair" data-a="fermer">Fermer</button></form>`);
 envois.inventer = async f => { await appeler('ajouter_mission', { p_texte: f.querySelector('#texteMission').value }); feuille.close(); annoncer('Mission ajoutée au chapeau !'); };
