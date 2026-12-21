@@ -76,6 +76,9 @@ label.btn,label.mini{cursor:pointer;position:relative}label.mini{display:inline-
 .vignette{width:62px;flex:none}.vignette svg{display:block;width:100%}.lettre{animation:monte .5s cubic-bezier(.2,1.3,.4,1)}.ordre{font:600 25px/1.25 Gabarito,sans-serif;margin:18px 0 8px}.texteMission{margin:10px 0 6px}
 .leaflet-bar a.leaflet-disabled{background:var(--card);color:var(--soft);opacity:.75}
 input::file-selector-button{min-height:44px;padding:0 16px;margin-right:10px;border:0;border-radius:22px;background:var(--seabg);color:var(--sea);font:700 15px Figtree,sans-serif}
+/* Photo du groupe sur l'accueil */
+.affiche{border-radius:30px;overflow:hidden;background:#7d1b3a;color:#fff}.affiche .photo{aspect-ratio:3/2;max-height:none}.affiche .texte{padding:16px 16px 20px;text-align:center;font-weight:700;perspective:600px}
+.affiche .gros{font-size:clamp(52px,18vw,80px)}.affiche .gros.mots{font-size:clamp(28px,8.5vw,38px)}.photoGroupe{margin-top:12px}
 /* Calendrier et souvenirs */
 .calendrier{padding:12px}.fleche{width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--redt);font-size:26px;line-height:1;flex:none}
 .jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}.entetes{margin-top:10px;text-align:center;font-size:14px;font-weight:600;color:var(--soft)}

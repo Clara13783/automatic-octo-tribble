@@ -156,7 +156,8 @@ const voirAccueil = () => {
   ${(r.a_ouvrir || []).some(id => !dejaVus().includes(id)) ? '<button class="carte rang large" data-a="aller" data-v="capsule"><span class="vignette">' + DESSINS.boite + '</span><div><b>Un souvenir s’est ouvert !</b><div class="doux petit">Va vite le découvrir</div></div></button>' : ''}
   ${r.nouvelle ? `<button class="carte image large" data-a="aller" data-v="nouvelles">${image(r.nouvelle.chemin, 'Dernière nouvelle')}<div class="rang dedans">${rond(r.nouvelle.membre)}<div><b>${prenom(r.nouvelle.membre)}</b><span class="doux petit"> · ${nomDuJour(r.nouvelle.jour)}</span>${r.nouvelle.phrase ? `<div>${esc(r.nouvelle.phrase)}</div>` : ''}</div></div></button>` : ''}`;
   ecran.innerHTML = `${entete()}
-  <section class="scene">${DESSINS.cinema}<div class="texte">${texte}</div></section>${dessous}${semaine || ''}
+  ${liens[photoGroupe] ? `<section class="affiche">${image(photoGroupe, 'Notre groupe')}<div class="texte">${texte}</div></section>` : `<section class="scene">${DESSINS.cinema}<div class="texte">${texte}</div></section>
+  <div class="centre photoGroupe"><label class="mini choix">Mettre une photo de nous<input type="file" accept="image/*" data-f="groupe"></label></div>`}${dessous}${semaine || ''}
   <section class="carte"><div class="bande">${membres.map((m, i) => `<div>${avatar(m, i)}${esc(m.prenom)}</div>`).join('')}</div>
   ${etat.invitation ? `<div style="margin-top:14px"><button class="btn clair" data-a="inviter">Inviter mes amies (${membres.length} sur ${places})</button></div>` : ''}</section>${barre()}`;
 };
@@ -164,7 +165,7 @@ const voirAccueil = () => {
 // ---------- Navigation ----------
 const PAGES = {}, fichiers = {};
 let page = 'accueil', donnees = null, resume = null;
-const oublier = () => { PAGES[page]?.quitter?.(); etat = null; vu = ''; donnees = null; resume = null; page = 'accueil'; liens = {}; };
+const oublier = () => { PAGES[page]?.quitter?.(); etat = null; vu = ''; donnees = null; resume = null; page = 'accueil'; liens = {}; photoGroupe = null; groupeLu = 0; };
 const entete = () => { const i = etat.membres.findIndex(m => m.id === etat.moi); return `<header class="haut">${logo(38)}<span class="marque">cinéstar</span><button data-a="profil" aria-label="Mon profil et le groupe">${avatar(etat.membres[i], i)}</button></header>`; };
 const barre = () => `<nav aria-label="Menu">${[['accueil', 'Accueil'], ['nouvelles', 'Nouvelles'], ['liste', 'Liste'], ['capsule', 'Capsule'], ['map', 'Map']].map(([p, t]) => `<button data-a="aller" data-v="${p}" ${p === page || (['mission', 'calendrier'].includes(page) && p === 'accueil') ? 'aria-current="page"' : ''}>${icone(p)}${t}</button>`).join('')}</nav>`;
 // Avec force, on rafraîchit la page affichée ; si on l'a quittée entre-temps, on ne fait rien.
@@ -187,16 +188,42 @@ const ouvrirPage = async (p, force) => {
     ecran.innerHTML = `${entete()}<div class="rien">${esc(enClair(e))}</div><div class="pile"><button class="btn clair" data-a="aller" data-v="${p}">Réessayer</button></div>${barre()}`;
   }
 };
+// ---------- Photo du groupe ----------
+// Rangée dans l'espace privé, jamais dans le code du site. La plus récente s'affiche chez toutes.
+let photoGroupe = null, groupeLu = 0;
+const dateGroupe = c => +(c.match(/groupe-(\d+)/)?.[1] || 0);
+const chargerGroupe = async membres => {
+  if (Date.now() - groupeLu < 6e5) return;
+  const listes = await Promise.all(membres.map(async m => {
+    const { data, error } = await sb.storage.from('photos').list('souvenirs/' + m.id, { search: 'groupe-', limit: 1, sortBy: { column: 'name', order: 'desc' } });
+    if (error) throw error;
+    return (data || []).map(f => `souvenirs/${m.id}/${f.name}`);
+  }));
+  photoGroupe = listes.flat().sort((a, b) => dateGroupe(b) - dateGroupe(a))[0] || null;
+  groupeLu = Date.now();
+};
+fichiers.groupe = async ([f]) => {
+  annoncer('Envoi de la photo…');
+  const chemin = `souvenirs/${etat.moi}/groupe-${Date.now()}.jpg`, ancienne = photoGroupe;
+  const { error } = await sb.storage.from('photos').upload(chemin, await reduire(f, 1600), { contentType: 'image/jpeg' });
+  if (error) throw error;
+  if (ancienne?.startsWith(`souvenirs/${etat.moi}/`)) await sb.storage.from('photos').remove([ancienne]);
+  photoGroupe = chemin; groupeLu = Date.now();
+  feuille.close();
+  await ouvrirPage('accueil', page === 'accueil');
+  annoncer('Votre photo est à l’affiche !');
+};
 const rafraichir = async force => {
   const nouveau = await appeler('mon_etat', { p_aujourdhui: aujourdhui() });
   if (!nouveau) { oublier(); return false; }
   let r = null;
   if (page === 'accueil') try { r = await appeler('resume', { p_aujourdhui: aujourdhui() }); } catch (e) { if (e.code !== 'PGRST202') console.error(e); }
-  await chargerLiens([...nouveau.membres.map(m => m.photo), r?.nouvelle?.chemin]);
+  if (page === 'accueil') await chargerGroupe(nouveau.membres).catch(console.error);
+  await chargerLiens([...nouveau.membres.map(m => m.photo), r?.nouvelle?.chemin, photoGroupe]);
   etat = nouveau;
   if (page !== 'accueil') return true;
   resume = r;
-  const trace = JSON.stringify([nouveau, r]) + aujourdhui();
+  const trace = JSON.stringify([nouveau, r, photoGroupe]) + aujourdhui();
   if (force || trace !== vu) { vu = trace; voirAccueil(); }
   return true;
 };
@@ -212,6 +239,7 @@ const feuilleProfil = () => {
   const i = etat.membres.findIndex(m => m.id === etat.moi), m = etat.membres[i];
   ouvrir(`<div class="rang">${avatar(m, i, 'grand')}<div><h2>${esc(m.prenom)}</h2></div></div><p class="erreur" role="alert"></p>
   <div class="pile" style="margin-top:0"><label class="btn choix" style="justify-content:center">Changer ma photo<input id="nouvellePhoto" type="file" accept="image/*"></label>
+  <label class="btn clair choix">Changer la photo de l’accueil<input type="file" accept="image/*" data-f="groupe"></label>
   <button class="btn clair" data-a="sortir">Me déconnecter de ce téléphone</button><button class="btn clair" data-a="fermer">Fermer</button></div>`);
 };
 const lienInvitation = () => location.href.split('#')[0] + '#invitation=' + etat.invitation;
